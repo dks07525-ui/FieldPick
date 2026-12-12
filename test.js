@@ -1,0 +1,44 @@
+// Optional regression checks. Run "node test.js" in the repository root.
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const m=require('./model.js');
+const read=name=>fs.readFileSync(path.join(__dirname,'examples',name+'.csv'),'utf8');
+for(const name of ['mixed','control']) {
+  assert.deepEqual(m.parse(read(name)),m.demo(name));
+  assert.deepEqual(m.parse('\uFEFF'+m.toCSV(m.demo(name))),m.demo(name));
+}
+const mixed=m.parse(read('mixed')).map(m.inspect);
+const base=m.audit(mixed,10,5);
+assert.equal(base.n,432);
+assert.equal(base.total,154);
+assert.deepEqual(base.rows.filter(x=>x.reasons.length).map(x=>x.id),['E','B','D']);
+assert.equal(base.rows[0].delta.toFixed(1),'-9.3');
+assert.equal(base.rows[0].without.toFixed(1),'26.4');
+assert.equal(m.audit(mixed,10,10).flagged,2);
+assert.equal(m.audit(mixed,12,10).flagged,3);
+assert.deepEqual(mixed[0].points.map(p=>p.d),mixed[1].points.map(p=>p.d));
+assert.equal(mixed[0].label,0);
+assert.equal(mixed[1].label,1);
+assert.equal(mixed[3].label,2);
+assert.equal(mixed[4].label,0);
+const r=m.rng(7001);
+const shuffled=m.inspect({id:'B',points:mixed[1].points.map(({d})=>({d,x:r(),y:r()}))});
+assert.equal(shuffled.pattern,'무작위형');
+assert.equal(shuffled.f[0].toFixed(2),'0.55');
+const control=m.audit(m.demo('control').map(m.inspect),10,5);
+assert.ok(control.rows.every(x=>x.delta===0));
+assert.equal(control.rows[0].pattern,'판정 보류');
+assert.deepEqual(control.rows[0].votes,[7,4,0]);
+const sparse=m.inspect({id:'T',points:mixed[0].points.slice(0,10)});
+assert.ok(sparse.unsure);
+const unequal=m.audit([sparse,mixed[4]],10,5);
+assert.equal(unequal.n,82);
+assert.equal(unequal.rows.find(g=>g.id==='T').without,100*59/72);
+assert.throws(()=>m.parse(read('invalid')),/2행/);
+assert.throws(()=>m.parse(read('mixed').replace('A,','=bad,')));
+assert.throws(()=>m.parse(read('mixed')+read('mixed').split('\n')[1]),/중복/);
+assert.throws(()=>m.parse('field,x,y,diameter_um\nA,0.2,0.2,1'),/2개/);
+assert.deepEqual(m.validate().matrix,[[59,1,0],[5,55,0],[2,0,58]]);
+console.log('FieldPick · examples, voting, controls, input errors and pooled counts passed.');

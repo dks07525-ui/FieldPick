@@ -1,9 +1,24 @@
-# GitHub에 올리지 않을 파일: API 키, 개인 인증 정보, 임시 파일
+# Local credentials and unpublished research files
 .env
 *.env
 credentials.json
 token.json
 client_secret*.json
+*.key
+*.pem
 __pycache__/
 .ipynb_checkpoints/
 .DS_Store
+*.pth
+*.pt
+*.ipynb
+*.tif
+*.tiff
+*.xlsx
+*.mp4
+*.mov
+*.csv
+!examples/*.csv
+private/
+node_modules/
+
